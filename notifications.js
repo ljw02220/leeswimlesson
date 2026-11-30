@@ -604,14 +604,21 @@
     return (data||[]).filter(row=>!String(row.tag||'').startsWith('comment-')).map(row=>({title:row.title,message:row.body,href:String(row.url||'home.html').replace(/^\.\//,''),createdAt:row.created_at}));
   }
 
+  async function loadReactionNotifications(){
+    if(!isMember)return [];
+    const {data,error}=await client.rpc('get_my_comment_reaction_notifications');
+    if(error)return [];
+    return (data||[]).map(row=>({title:row.title,message:row.body,href:row.url,createdAt:row.created_at}));
+  }
   async function refresh(trigger, panel) {
-    const [baseNotifications, commentNotifications, noteNotifications, moveNotifications, workoutNotifications, adminInbox] = await Promise.all([
+    const [baseNotifications, commentNotifications, noteNotifications, moveNotifications, workoutNotifications, adminInbox, reactionNotifications] = await Promise.all([
       isMember ? loadMemberNotifications() : loadAdminNotifications(),
       loadCommentNotifications(),
       loadLessonNoteNotifications(),
       loadPersonalMoveNotifications(),
       loadWorkoutNotifications(),
       loadAdminInbox(),
+      loadReactionNotifications(),
     ]);
     notifications = [
       ...baseNotifications,
@@ -619,7 +626,7 @@
       ...noteNotifications,
       ...moveNotifications,
       ...workoutNotifications,
-      ...adminInbox,
+      ...adminInbox, ...reactionNotifications,
     ].sort((a, b) => {
       if (a.persistent && !b.persistent) return -1;
       if (!a.persistent && b.persistent) return 1;

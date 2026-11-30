@@ -84,6 +84,7 @@ window.workoutPlan = (() => {
       version: 1,
       lane: 1,
       duration_minutes: Number(plan.duration_minutes) || 50,
+      equipment: String(plan.equipment || '').slice(0,500),
       rows: plan.rows
         .slice(0, 60)
         .map((r) => ({ ...blank(phases[r.phase] ? r.phase : 'main'), ...r })),
@@ -209,7 +210,8 @@ window.workoutPlan = (() => {
           r.interval?.trim() ||
           r.duration_override?.trim()
       );
-    if (!rows.length) return null;
+    const equipment = (editor.querySelector('[data-workout-equipment]')?.value || '').trim();
+    if (!rows.length && !equipment) return null;
     const duration = Number(
       editor.querySelector('[data-workout-duration]').value
     );
@@ -217,6 +219,7 @@ window.workoutPlan = (() => {
       version: 1,
       lane: 1,
       duration_minutes: duration,
+      equipment,
       rows: rows.map((r) => ({
         ...r,
         description: r.description.trim(),
@@ -322,7 +325,7 @@ window.workoutPlan = (() => {
       duration_minutes: 50,
       rows: [blank('warmup')],
     };
-    editor.innerHTML = `<div class="workout-editor-heading"><strong>오늘 공통 운동량 · 1레인</strong><label>수업시간(분)<input data-workout-duration type="number" min="1" max="1440" value="${escape(
+    editor.innerHTML = `<label class="workout-equipment-edit">준비물<input data-workout-equipment maxlength="500" placeholder="예: 오리발, 킥판, 풀부이" value="${escape(plan.equipment || '')}" /></label><div class="workout-editor-heading"><strong>오늘 공통 운동량 · 1레인</strong><label>수업시간(분)<input data-workout-duration type="number" min="1" max="1440" value="${escape(
       plan.duration_minutes
     )}" /></label></div><div data-workout-rows>${plan.rows
       .map(rowMarkup)

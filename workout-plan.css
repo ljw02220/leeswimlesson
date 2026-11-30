@@ -68,3 +68,5 @@
 @media (max-width: 480px) {
   .workout-read tfoot .workout-total-time { font-size: 11px; padding-left: 2px; padding-right: 4px; }
 }
+
+.workout-equipment-edit { display:grid; gap:6px; margin-bottom:16px; font-size:13px; font-weight:700; color:#31506e; }

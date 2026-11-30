@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const editor=document.getElementById('homeWorkoutEditor');
   const message=document.getElementById('homeWorkoutMessage');
   const savedView=document.getElementById('homeWorkoutSavedView');
-  function renderSaved(plan){savedView.innerHTML=window.workoutPlan.render(plan)||'<p class="home-empty">아직 저장된 운동량이 없어요. 아래에서 작성해주세요.</p>';}
+  function renderSaved(plan){savedView.innerHTML=(window.workoutPlan.render(plan)+(plan?window.workoutReactions.render(day):''))||'<p class="home-empty">아직 저장된 운동량이 없어요. 아래에서 작성해주세요.</p>';}
   const button=form?.querySelector('[type=submit]');
   if(!panel||!form)return;
   // Validate the saved rows in JS; hidden distance fields and unused blank rows

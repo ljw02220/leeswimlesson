@@ -2181,3 +2181,27 @@ body {
 }
 
 .admin-member-overview { display:block; padding:10px 12px; color:#315f8f; text-decoration:none; font-size:12px; white-space:nowrap; border-bottom:1px solid #e6edf5; }
+
+.comment-reactions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.comment-reactions button{border:1px solid #dce5eb;border-radius:16px;padding:5px 9px;background:white;color:#52677a;font-size:12px;cursor:pointer}.comment-reactions button[aria-pressed="true"]{background:#e6f1ff;border-color:#6ea2e4;color:#2463a8}.comment-reactions button:disabled{opacity:.5}
+
+.comment-reaction-picker { width:min(300px,calc(100% - 32px)); padding:16px; border:0; border-radius:16px; position:fixed; inset:0; margin:auto; box-sizing:border-box; box-shadow:0 12px 40px #163f5733; }
+.comment-reaction-picker::backdrop { background:#15243b55; }
+.reaction-picker-heading { display:flex; align-items:center; justify-content:space-between; font-size:13px; }
+.reaction-picker-heading button { border:0; background:transparent; font-size:22px; cursor:pointer; }
+.comment-reaction-picker .comment-reactions button { font-size:23px; min-width:48px; min-height:44px; }
+
+/* Compact comment reaction spacing. */
+.comment-reactions { gap:3px; margin:5px 0; }
+.comment-reactions button { padding:3px 6px; }
+.comment-reaction-picker .comment-reactions { gap:4px; }
+.comment-reaction-picker .comment-reactions button { min-width:36px; min-height:36px; padding:3px; font-size:21px; }
+
+.home-lesson-discussion .lesson-comment > .comment-reactions,
+.lesson-comment > .comment-reactions {
+  display:flex;
+  justify-content:flex-start;
+  align-items:center;
+  gap:4px;
+  width:fit-content;
+}
+.lesson-comment > .comment-reactions > button { flex:0 0 auto; margin:0; }

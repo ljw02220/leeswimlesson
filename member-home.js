@@ -223,8 +223,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       window.swimDb.client.from('daily_workouts').select('workout_plan').eq('workout_date',lesson.date).limit(1),
     ]).then(([note,daily])=>{
       if(noteElement&&!note.error)noteElement.textContent=note.data?.[0]?.memo || '아직 작성된 수업 내용이 없습니다.';
+      const equipment=section.closest('.home-lesson-discussion')?.querySelector('[data-home-equipment]');
+      if(equipment){const text=lesson.type==='group'?daily.data?.[0]?.workout_plan?.equipment:'';equipment.hidden=!text;equipment.textContent=text?`준비물 · ${text}`:'';}
       const target=section.closest('.home-lesson-discussion')?.querySelector('[data-home-workout]');
-      if(target)target.innerHTML=lesson.type==='personal'?'':daily.error?'운동량을 불러오지 못했습니다.':window.workoutPlan.render(daily.data?.[0]?.workout_plan);
+      const equipmentElement=section.closest('.home-lesson-discussion')?.querySelector('[data-home-equipment]');
+      const equipment=String(daily.data?.[0]?.workout_plan?.equipment || '').trim();
+      if(equipmentElement){equipmentElement.hidden=lesson.type!=='group'||!equipment;equipmentElement.innerHTML=`<strong>준비물</strong><p>${escapeHTML(equipment)}</p>`;}
+      if(target)target.innerHTML=lesson.type==='personal'?'':daily.error?'운동량을 불러오지 못했습니다.':window.workoutPlan.render(daily.data?.[0]?.workout_plan) + (daily.data?.[0]?.workout_plan ? window.workoutReactions.render(lesson.date) : '');
     }).catch(()=>{});
     const { data, error } = await window.swimDb.client.rpc('get_member_lesson_thread', {
       p_lesson_type: lesson.type || 'personal', p_lesson_date: lesson.date, p_lesson_time: lesson.time,
@@ -244,14 +249,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 
   const discussionList = document.getElementById('upcomingLessonList');
-  discussionList?.addEventListener('click',async event=>{
+  discussionList?.addEventListener('change',async event=>{
     const button=event.target.closest('[data-workout-participation]');
     if(!button||button.disabled||participationBusy||!calendarMember)return;
     const day=selectedDate;
     if(day>dateKey(new Date())||day<participationStartsOn)return;
     participationBusy=true;button.disabled=true;
     try{
-      const removing=participationDates.has(day);
+      const removing=!button.checked;
       for(let attempt=0;attempt<2;attempt++){
         try {
           const table=window.swimDb.client.from('member_workout_participations');
@@ -266,7 +271,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       await loadFreeSwims();
     }catch(error){const message=discussionList.querySelector('[data-participation-message]');if(message)message.textContent=/failed to fetch|networkerror|load failed/i.test(error.message||'')?'서버 연결이 끊겨 참여 여부를 확인하지 못했습니다. 연결을 확인한 뒤 다시 눌러주세요.':`참여 기록을 저장하지 못했습니다. ${error.message}`;}
-    finally{participationBusy=false;const current=discussionList.querySelector('[data-workout-participation]');if(current)current.disabled=freeSwimBusy||Boolean(freeSwimError)||selectedDate>dateKey(new Date());}
+    finally{participationBusy=false;const current=discussionList.querySelector('[data-workout-participation]');if(current){current.checked=participationDates.has(selectedDate);current.disabled=freeSwimBusy||Boolean(freeSwimError)||selectedDate>dateKey(new Date());}}
   });
   discussionList?.addEventListener('submit', async (event) => {
     const form = event.target.closest('[data-lesson-comment-form]');
@@ -341,11 +346,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const selected = calendarLessons.filter((lesson) => lesson.date === selectedDate).sort((a, b) => String(a.time).localeCompare(String(b.time)));
     const container = document.getElementById('upcomingLessonList');
     const eligible=!isAdminHome&&selected.some(l=>l.type!=='personal'&&!['cancelled','deleted'].includes(l.status));
-    const participation=eligible&&selectedDate<participationStartsOn?'<p class="member-lesson-context">이전 수업 운동량은 자동으로 합산돼요.</p>':eligible?`<div class="member-participation"><button type="button" data-workout-participation aria-pressed="${participationDates.has(selectedDate)}" ${freeSwimBusy||participationBusy||freeSwimError||selectedDate>dateKey(new Date())?'disabled':''}>${participationDates.has(selectedDate)?'참여 완료 · 취소':'완료(참여)'}</button><small>참여를 누르면 오늘 운동량이 내 수영거리에 더해져요.</small><p data-participation-message role="status"></p></div>`:'';
+    const participation=eligible&&selectedDate<participationStartsOn?'<p class="member-lesson-context">이전 수업 운동량은 자동으로 합산돼요.</p>':eligible?`<div class="member-participation"><label class="member-participation-check"><input type="checkbox" data-workout-participation ${participationDates.has(selectedDate)?'checked':''} ${freeSwimBusy||participationBusy||freeSwimError||selectedDate>dateKey(new Date())?'disabled':''}><span>수업 참여</span></label><small>참여한 수업을 체크하면 운동량이 내 수영거리에 더해져요.</small><p data-participation-message role="status"></p></div>`:'';
     container.innerHTML = participation + (selected.length ? selected.map((lesson) => `
       <section class="home-lesson-discussion">
         ${selected.length>1?`<p class="member-lesson-context">${escapeHTML(portal.formatLessonTime(lesson.time))} · ${escapeHTML(formatLessonTitle(lesson.title))}</p>`:''}
         ${`
+          <div class="member-lesson-equipment" data-home-equipment hidden></div>
           <div class="home-lesson-note"><strong>수업 내용</strong><p data-home-lesson-note>${escapeHTML(lesson.status === 'completed' ? lesson.memo || '아직 작성된 수업 내용이 없습니다.' : '아직 작성된 수업 내용이 없습니다.')}</p></div>
           <div data-home-workout></div>
           <section class="lesson-comments" data-lesson-comments="${escapeHTML(lesson.id)}">
