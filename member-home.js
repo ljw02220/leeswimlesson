@@ -223,8 +223,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       window.swimDb.client.from('daily_workouts').select('workout_plan').eq('workout_date',lesson.date).limit(1),
     ]).then(([note,daily])=>{
       if(noteElement&&!note.error)noteElement.textContent=note.data?.[0]?.memo || '아직 작성된 수업 내용이 없습니다.';
-      const equipment=section.closest('.home-lesson-discussion')?.querySelector('[data-home-equipment]');
-      if(equipment){const text=lesson.type==='group'?daily.data?.[0]?.workout_plan?.equipment:'';equipment.hidden=!text;equipment.textContent=text?`준비물 · ${text}`:'';}
       const target=section.closest('.home-lesson-discussion')?.querySelector('[data-home-workout]');
       const equipmentElement=section.closest('.home-lesson-discussion')?.querySelector('[data-home-equipment]');
       const equipment=String(daily.data?.[0]?.workout_plan?.equipment || '').trim();
