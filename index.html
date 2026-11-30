@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="login.css" />
   <link rel="stylesheet" href="notices.css?v=27c5da0901">
 <style>.login-guide-entry{text-align:center;margin:20px 0 0}.login-guide-entry button{border:0;background:transparent;color:#326b9f;font:inherit;font-weight:700;cursor:pointer}.login-guide-entry p{font-size:11px;color:#73869a;line-height:1.6}.login-guide-dialog{position:fixed;inset:0;margin:auto;width:min(520px,calc(100% - 24px));max-height:85dvh;overflow:auto;border:0;border-radius:16px;padding:14px;box-sizing:border-box}.login-guide-dialog>button{display:block;margin-left:auto;padding:8px 12px;border:0;border-radius:8px;background:#edf4fb;cursor:pointer}.login-guide-dialog .notice-rules{margin:8px 0 0}</style>
+<style>.signup-rules{border:1px solid #dce5eb;border-radius:12px;margin:18px 0;padding:14px}.signup-rules legend{font-size:14px;font-weight:700;color:#163f57}.signup-rules label{display:flex;align-items:flex-start;gap:8px;margin:12px 0;font-size:12px;line-height:1.7;color:#3c5266}.signup-rules input[type="checkbox"]{flex:0 0 18px;width:18px;height:18px;min-height:18px;margin:3px 0 0;padding:0;accent-color:#2563eb}</style>
 </head>
 
   <body>
@@ -193,6 +194,7 @@
               </div>
             </div>
 
+<fieldset class="signup-rules"><legend>이용 수칙 확인</legend><label><input type="checkbox" name="signupRule" value="1" required><span>수업내용·운동량·화면 캡처하여 다른 반 회원과 공유하지 말아주세요.</span></label><label><input type="checkbox" name="signupRule" value="2" required><span>계정은 본인만 사용하고 다른 사람과 공유하지 마세요.</span></label><label><input type="checkbox" name="signupRule" value="3" required><span>이용 전 안내와 수칙을 반드시 확인해주세요. 수칙을 지키지 않을 경우 관리자의 판단에 따라 이용이 제한되거나 회원 자격이 해제될 수 있습니다. 수칙을 읽지 않아 발생한 위반에도 동일하게 적용됩니다.</span></label><label><input type="checkbox" name="signupRule" value="4" required><span>댓글에서는 서로 존중하고, 다른 사람의 개인정보를 올리지 마세요.</span></label></fieldset>
             <!-- 회원가입 오류 -->
             <p id="signupError" class="login-error" aria-live="polite"></p>
 
@@ -216,7 +218,7 @@
             </button>
           </div>
         </div>
-        <div class="login-guide-entry"><button type="button" id="openLoginGuide">이용안내 · 수칙 보기</button><p>처음 이용하신다면 사용방법과 공유 수칙을 확인해주세요.</p></div>
+        <div class="login-guide-entry"><button type="button" id="openLoginGuide">이용안내 보기</button><p>처음 이용하신다면 사용방법과 공유 수칙을 확인해주세요.</p></div>
       </section>
     </main>
 
@@ -225,6 +227,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
     <script src="supabase.js?v=47bb9463a6"></script>
-    <script src="login.js?v=5cc54827ee"></script>
+    <script src="login.js?v=a3a68baca4"></script>
   </body>
 </html>

@@ -467,6 +467,13 @@ function setupSignup() {
     const passwordConfirm = signupPasswordConfirm?.value || '';
 
     const normalizedPhone = normalizePhone(phone);
+    const ruleChecks = [...signupForm.querySelectorAll('input[name="signupRule"]')];
+    if (ruleChecks.length !== 4 || ruleChecks.some(input => !input.checked)) {
+      if (signupError) signupError.textContent = '이용 수칙 네 가지를 모두 확인하고 체크해주세요.';
+      ruleChecks.find(input => !input.checked)?.focus();
+      return;
+    }
+
     const personalSelected = Boolean(signupForm.querySelector('input[name="signupPersonal"]:checked'));
     const groupSelected = signupForm.querySelectorAll('input[name="signupClass"]:checked').length > 0;
     if (!personalSelected && !groupSelected) {
@@ -538,7 +545,7 @@ function setupSignup() {
             return days.split(',').map(day=>({day:Number(day),dayName:({2:'화',3:'수',4:'목',5:'금'})[day],time}));
           }),
           status: 'pending',
-          memo: [personalSelected ? '개인레슨 수강 신청 (관리자 확인 필요)' : '', error ? '이미 생성된 Auth 계정에서 다시 접수된 가입 신청입니다.' : ''].filter(Boolean).join(' · ') || null,
+          memo: ['이용 수칙 4개 확인 완료 (2026-11-30)', personalSelected ? '개인레슨 수강 신청 (관리자 확인 필요)' : '', error ? '이미 생성된 Auth 계정에서 다시 접수된 가입 신청입니다.' : ''].filter(Boolean).join(' · ') || null,
         });
 
       if (requestError) {

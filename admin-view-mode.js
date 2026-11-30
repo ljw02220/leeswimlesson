@@ -1,7 +1,16 @@
 /* UI preview only: never changes membership or server permissions. */
 document.addEventListener('DOMContentLoaded',async()=>{
  const client=window.swimDb?.client;if(!client)return;
- const {data,error}=await client.rpc('is_swim_admin');if(error||data!==true)return;
+ // Wait for restored authentication before asking the server about permissions.
+ const {data:auth,error:authError}=await client.auth.getSession();
+ if(authError||!auth.session)return;
+ let result=await client.rpc('is_swim_admin');
+ if(result.error)result=await client.rpc('is_swim_admin');
+ if(result.error){
+   const host=document.querySelector('.member-greeting, .home-management-areas');
+   if(host){const hint=document.createElement('p');hint.className='admin-mode-error';hint.textContent='화면 모드 권한을 확인하지 못했습니다. 새로고침 후 다시 확인해주세요.';host.before(hint);}return;
+ }
+ if(result.data!==true)return;
  const entry=document.getElementById('memberAdminEntry');if(entry)entry.remove();
  const host=document.querySelector('.member-greeting, .home-management-areas');if(!host)return;
  const wrapper=document.createElement('div');wrapper.className='admin-view-modes';
