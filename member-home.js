@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded', async () => {
   const portal = window.memberPortal;
-  window.swimDb?.client?.rpc('is_swim_admin').then(({data,error})=>{if(!error&&data===true)document.getElementById('memberAdminEntry').hidden=false;}).catch(()=>{});
+  window.swimDb?.client?.rpc('is_swim_admin').then(({data,error})=>{if(!error&&data===true)document.getElementById('memberAdminEntry')?.removeAttribute('hidden');}).catch(()=>{});
   let allUpcomingLessons = [];
   let allCompletedLessons = [];
   let calendarLessons = [];
@@ -336,7 +336,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const completed = lessons.some((lesson) => lesson.status === 'completed');
       const freeSwim = freeSwimDates.has(key)||Number(classDistances.get(key)||0)>0;
       const distance = Number(swimDistances.get(key)||0)+Number(classDistances.get(key)||0);
-      cells.push(`<button type="button" data-home-calendar-date="${key}" class="home-calendar-day${key === selectedDate ? ' selected' : ''}${key === today ? ' today' : ''}" aria-pressed="${key === selectedDate}" ${key === today ? 'aria-current="date"' : ''} aria-label="${month + 1}월 ${day}일, 수업 ${lessons.length}건${freeSwim ? ", 오수완" : ""}${distance ? `, ${distance}미터` : ""}"><span>${day}</span><span class="home-calendar-dots" aria-hidden="true">${scheduled ? '<i></i>' : ''}${completed ? '<i class="completed"></i>' : ''}</span>${freeSwim ? '<span class="home-swim-stamp" aria-hidden="true">오수완</span>' : ''}${distance ? `<small class="home-swim-distance">${Number(classDistances.get(key)||0)>0?'<i class="swim-meter-dot swim-meter-lesson"></i>':''}${Number(swimDistances.get(key)||0)>0?'<i class="swim-meter-dot swim-meter-free"></i>':''}${distance.toLocaleString('ko-KR')}m</small>` : ''}</button>`);
+      cells.push(`<button type="button" data-home-calendar-date="${key}" class="home-calendar-day${key === selectedDate ? ' selected' : ''}${key === today ? ' today' : ''}" aria-pressed="${key === selectedDate}" ${key === today ? 'aria-current="date"' : ''} aria-label="${month + 1}월 ${day}일, 수업 ${lessons.length}건${freeSwim ? ", 오수완" : ""}${distance ? `, ${distance}미터` : ""}"><span class="${portal.getHolidayName(key)?'calendar-holiday-date':''}">${day}</span>${portal.getHolidayName(key)?`<small class="calendar-holiday-name">${escapeHTML(portal.getHolidayName(key))}</small>`:''}<span class="home-calendar-dots" aria-hidden="true">${scheduled ? '<i></i>' : ''}${completed ? '<i class="completed"></i>' : ''}</span>${freeSwim ? '<span class="home-swim-stamp" aria-hidden="true">오수완</span>' : ''}${distance ? `<small class="home-swim-distance">${Number(classDistances.get(key)||0)>0?'<i class="swim-meter-dot swim-meter-lesson"></i>':''}${Number(swimDistances.get(key)||0)>0?'<i class="swim-meter-dot swim-meter-free"></i>':''}${distance.toLocaleString('ko-KR')}m</small>` : ''}</button>`);
     }
     document.getElementById('homeCalendarGrid').innerHTML = cells.join('');
     setText('homeCalendarSelectedDate', portal.formatDateWithDay(selectedDate));
@@ -813,6 +813,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (isAdminHome) { await loadAdminCalendar(); return; }
       const {member} = await portal.loadCurrentMember();
       calendarMember = member;
+    const {data:notesAdmin}=await window.swimDb.client.rpc('is_swim_admin');
+    document.getElementById('memberNotesEntry')?.toggleAttribute('hidden', !(portal.hasPersonalLessons(member)||notesAdmin===true));
       const upcoming = await portal.getUpcomingLessons(member, 100);
       const makeup = await portal.getApprovedMakeupLessons(member);
       const completed = await portal.getCompletedLessons(member, 100);
@@ -833,10 +835,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     const {data:adminCheck,error:adminError}=await window.swimDb.client.rpc('is_swim_admin');
     if(adminError)throw adminError;
-    if(adminCheck===true)document.getElementById('memberAdminEntry').hidden=false;
+    if(adminCheck===true){document.getElementById('memberAdminEntry')?.removeAttribute('hidden');document.getElementById('memberNotesEntry')?.removeAttribute('hidden');}
     if(adminCheck===true && !(await window.swimDb.client.auth.getUser()).data.user?.email?.endsWith('@members.leeswimlesson.com')){
       isAdminHome=true;
-      document.getElementById('memberAdminEntry').hidden=false;
+      document.getElementById('memberAdminEntry')?.removeAttribute('hidden');
       setText('memberGreetingName','코치');
       const badge=document.getElementById('memberMembership');badge.textContent='관리자';badge.hidden=false;
       for(const selector of ['.member-distance-summary','#memberSelectedDistance','#personalLessonRemaining','#makeupModalOpen','#paymentReportOpen','#testAccountLink'])document.querySelector(selector)?.setAttribute('hidden','');
@@ -846,6 +848,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     const { member, user } = await portal.loadCurrentMember();
     calendarMember = member;
+    const {data:notesAdmin}=await window.swimDb.client.rpc('is_swim_admin');
+    document.getElementById('memberNotesEntry')?.toggleAttribute('hidden', !(portal.hasPersonalLessons(member)||notesAdmin===true));
     const membership=document.getElementById('memberMembership');
     if(membership){membership.textContent=portal.getMembershipLabel(member);membership.dataset.tier=portal.hasPersonalLessons(member)?'full':'associate';membership.hidden=false;}
     const remaining = portal.getRemainingLessons(member);

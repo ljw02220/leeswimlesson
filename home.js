@@ -29,6 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
   calendarMonth.setDate(1);
   let monthLessons = [];
   let classFilter = 'all';
+  let calendarHolidays = {};
   function showGroupWorkout(type) {
     const hidden = type === 'personal' || type === 'makeup';
     document.body.classList.toggle('hide-group-workout', hidden);
@@ -71,6 +72,7 @@ document.addEventListener('DOMContentLoaded', () => {
     );
     for (let day = 1; day <= new Date(year, month + 1, 0).getDate(); day++) {
       const key = formatDay(new Date(year, month, day));
+      const holiday = calendarHolidays[key] || '';
       const rows = monthLessons.filter(
         (r) => r.date === key && r.status !== 'deleted' && matchesFilter(r.type)
       );
@@ -89,7 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
           month + 1
         }월 ${day}일, 수업 ${rows.length}건${
           hasComments ? ', 새 댓글 있음' : ''
-        }"><span>${day}</span><span class="admin-calendar-marks" aria-hidden="true">${
+        }"><span class="${holiday?'calendar-holiday-date':''}">${day}</span>${holiday?`<small class="calendar-holiday-name">${escape(holiday)}</small>`:''}<span class="admin-calendar-marks" aria-hidden="true">${
           rows.some((r) => r.type === 'group') ? '<i></i>' : ''
         }${
           rows.some((r) => r.type === 'personal' || r.type === 'makeup')
@@ -619,6 +621,7 @@ document.addEventListener('DOMContentLoaded', () => {
             type: 'makeup',
             source: 'makeup-request',
           }));
+        calendarHolidays = await window.swimAdminSchedule.getHolidays(calendarMonth.getFullYear(),calendarMonth.getMonth());
         const generated = await window.swimAdminSchedule.getMonth(
           calendarMonth.getFullYear(),
           calendarMonth.getMonth()
