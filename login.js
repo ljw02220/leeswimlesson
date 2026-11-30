@@ -467,6 +467,14 @@ function setupSignup() {
     const passwordConfirm = signupPasswordConfirm?.value || '';
 
     const normalizedPhone = normalizePhone(phone);
+    const personalSelected = Boolean(signupForm.querySelector('input[name="signupPersonal"]:checked'));
+    const groupSelected = signupForm.querySelectorAll('input[name="signupClass"]:checked').length > 0;
+    if (!personalSelected && !groupSelected) {
+      if (signupError) signupError.textContent = '듣고 있는 수업을 하나 이상 선택해주세요.';
+      signupForm.querySelector('input[name="signupPersonal"]')?.focus();
+      return;
+    }
+
 
     if (!name || !normalizedPhone || !password || !passwordConfirm) {
       if (signupError) {
@@ -530,9 +538,7 @@ function setupSignup() {
             return days.split(',').map(day=>({day:Number(day),dayName:({2:'화',3:'수',4:'목',5:'금'})[day],time}));
           }),
           status: 'pending',
-          memo: error
-            ? '이미 생성된 Auth 계정에서 다시 접수된 가입 신청입니다.'
-            : null,
+          memo: [personalSelected ? '개인레슨 수강 신청 (관리자 확인 필요)' : '', error ? '이미 생성된 Auth 계정에서 다시 접수된 가입 신청입니다.' : ''].filter(Boolean).join(' · ') || null,
         });
 
       if (requestError) {
@@ -598,22 +604,26 @@ async function restoreRememberedLogin() {
     return;
   }
 
-  const [{ data }, savedSession] = await Promise.all([
-    window.swimDb.client.auth.getSession(),
-    Promise.resolve(localStorage.getItem('loginSession')),
-  ]);
-
-  if (!data.session || !savedSession) {
-    return;
-  }
-
   try {
-    const loginData = JSON.parse(savedSession);
-    window.location.replace(
-      'member-home.html'
-    );
-  } catch (error) {
-    console.error('저장된 로그인 정보를 확인하지 못했습니다.', error);
+    const {data,error} = await window.swimDb.client.auth.getSession();
+    if(error || !data.session) return;
+    // Supabase's persistent session is the source of truth. Rebuild the UI
+    // session if its separate record was lost when the app was closed.
+    const user=data.session.user;
+    let loginData;
+    try { loginData=JSON.parse(localStorage.getItem('loginSession') || 'null'); } catch {}
+    if(!loginData || loginData.loginId !== user.email) {
+      const {data:admin,error:adminError}=await window.swimDb.client.rpc('is_swim_admin');
+      if(adminError)throw adminError;
+      const member=await getMemberByAuthUserId(user.id);
+      if(!member && !admin)return;
+      loginData={role:member?'member':'admin',loginId:user.email,memberId:member?.id||null,loginAt:new Date().toISOString()};
+    }
+    localStorage.setItem('loginSession',JSON.stringify(loginData));
+    sessionStorage.removeItem('loginSession');
+    window.location.replace('member-home.html');
+  } catch(error) {
+    console.error('저장된 로그인 복원 실패:',error);
   }
 }
 

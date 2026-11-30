@@ -1471,3 +1471,5 @@ body.unified-admin-home {
 .admin-view-modes{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0 16px;padding:10px 12px;border:1px solid #dce5eb;border-radius:10px;background:#fff}.admin-view-modes label{font-size:12px;font-weight:700;color:#345}.admin-view-modes select{margin-left:6px;padding:6px;border:1px solid #d5e3ef;border-radius:7px;background:#fff;color:#163f57}.admin-view-modes small{font-size:10px;color:#73869a}
 
 .calendar-holiday-date,.calendar-holiday-name{color:#db5b65}.calendar-holiday-name{display:block;font-size:9px;line-height:1.3;overflow-wrap:anywhere;margin:2px 0}.selected .calendar-holiday-date,.selected .calendar-holiday-name{color:#fff}
+
+.admin-notice-actions{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}.admin-notice-actions a{padding:8px 12px;border:1px solid #d5e3ef;border-radius:9px;background:#fff;color:#2765ad;font-size:12px;text-decoration:none}

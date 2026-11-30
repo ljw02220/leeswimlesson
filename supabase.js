@@ -4,7 +4,15 @@ const LOGIN_PREFERENCE_KEY = 'swimRememberLogin';
 
 const supabaseAuthStorage = {
   getItem(key) {
-    return sessionStorage.getItem(key) || localStorage.getItem(key);
+    const persistent = localStorage.getItem(LOGIN_PREFERENCE_KEY) === 'true';
+    const primary = persistent ? localStorage : sessionStorage;
+    const fallback = persistent ? sessionStorage : localStorage;
+    const value = primary.getItem(key) || fallback.getItem(key);
+    if (value && persistent) {
+      localStorage.setItem(key, value);
+      sessionStorage.removeItem(key);
+    }
+    return value;
   },
   setItem(key, value) {
     if (localStorage.getItem(LOGIN_PREFERENCE_KEY) === 'true') {
