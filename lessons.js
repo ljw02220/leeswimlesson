@@ -1258,6 +1258,26 @@
   }
 
   async function saveMakeupLessonRecord(lesson, status, feedback) {
+    if (hasSupabaseConnection() && lesson.source === 'added') {
+      const client = window.swimDb.client;
+      if (typeof lesson.id === 'string' && /^[\da-f-]{36}$/i.test(lesson.id)) {
+        const { data, error } = await client.from('lessons')
+          .update({ status, memo: feedback.trim() || null, updated_at: new Date().toISOString() })
+          .eq('id', lesson.id).eq('lesson_type', 'makeup').select('id').single();
+        if (error || !data) throw error || new Error('보강 수업을 찾지 못했습니다.');
+        return;
+      }
+      const match = {
+        member_id: lesson.memberId || null,
+        lesson_date: lesson.date,
+        lesson_time: lesson.time,
+        lesson_type: 'makeup',
+        source: 'added',
+        title: getLessonName(lesson),
+      };
+      await upsertLessonRecord({ ...match, status, memo: feedback.trim() || null }, match);
+      return;
+    }
     if (!hasSupabaseConnection() || !lesson?.memberId) {
       return;
     }

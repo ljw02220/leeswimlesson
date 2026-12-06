@@ -1,5 +1,22 @@
 document.addEventListener('DOMContentLoaded', async () => {
   const client = window.swimDb?.client;
+  const homeDialog = document.getElementById('home-makeup-balances');
+  if (homeDialog) {
+    const openHomeDialog = () => {
+      if (!homeDialog.open) homeDialog.showModal();
+      if (client) void loadAdminCredits();
+      else document.getElementById('makeup-credit-balances').textContent = 'Supabase 연결을 확인해주세요.';
+    };
+    document.querySelectorAll('[data-open-makeup-balances]').forEach((link) => {
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        openHomeDialog();
+      });
+    });
+    if (new URLSearchParams(location.search).get('makeup') === 'open') {
+      queueMicrotask(openHomeDialog);
+    }
+  }
   if (!client) return;
 
   const memberSummary = document.getElementById('makeupCreditSummary');
@@ -130,18 +147,59 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   async function loadAdminCredits() {
-    if (!adminList) return;
-    const [{ data: credits, error }, { data: members }, usageResult] = await Promise.all([
+    if (!adminList && !homeDialog) return;
+    const balances = document.getElementById('makeup-credit-balances');
+    if (balances) balances.textContent = '남은 보강을 불러오는 중입니다.';
+    const [{ data: credits, error }, { data: members, error: memberError }, usageResult] = await Promise.all([
       client.from('makeup_credits').select('*').order('requested_at', { ascending: false }),
       client.from('members').select('id, name'),
-      client.from('makeup_credit_usages').select('*').order('used_at', { ascending: false }),
+      homeDialog ? null : client.from('makeup_credit_usages').select('*').order('used_at', { ascending: false }),
     ]);
-    if (error) {
-      adminList.innerHTML = '<p class="today-empty">보강 권리 SQL을 먼저 실행해주세요.</p>';
+    if (error || memberError) {
+      if (balances) balances.textContent = '남은 보강을 불러오지 못했습니다.';
+      if (adminList) adminList.innerHTML = '<p class="today-empty">보강 권리 SQL을 먼저 실행해주세요.</p>';
       return;
     }
     adminMembers = members || [];
     const names = new Map(adminMembers.map((member) => [member.id, member.name]));
+    if (homeDialog) {
+      const rows = new Map();
+      for (const credit of [...(credits || [])].reverse()) {
+        if (credit.status !== 'approved' || !(credit.remaining_quantity > 0)) continue;
+        const row = rows.get(credit.member_id) || {
+          memberId: credit.member_id,
+          name: names.get(credit.member_id) || '회원',
+          creditId: credit.id,
+          total: 0,
+        };
+        row.total += Number(credit.remaining_quantity);
+        rows.set(credit.member_id, row);
+      }
+      balances.innerHTML = [...rows.values()].sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+        .map(({ name, total, creditId, memberId }) => `
+          <article class="makeup-admin-item">
+            <strong>${escapeHTML(name)} · 남은 보강 ${total}회</strong>
+            <div class="makeup-credit-use-actions">
+              <button type="button" data-schedule-makeup="${escapeHTML(memberId)}">보강 예정 추가</button>
+              <button type="button" data-home-credit="${escapeHTML(creditId)}" data-usage-type="lesson">보강 사용</button>
+              <button type="button" data-home-credit="${escapeHTML(creditId)}" data-usage-type="payment_discount">결제 차감</button>
+            </div>
+          </article>`).join('') || '<p class="today-empty">남은 보강이 있는 회원이 없습니다.</p>';
+      return;
+    }
+    if (balances) {
+      const totals = new Map();
+      for (const credit of credits || []) {
+        const remaining = Number(credit.remaining_quantity);
+        if (credit.status !== 'approved' || !(remaining > 0)) continue;
+        totals.set(credit.member_id, (totals.get(credit.member_id) || 0) + remaining);
+      }
+      const rows = [...totals].map(([id, total]) => [names.get(id) || '회원', total]);
+      rows.sort(([a], [b]) => a.localeCompare(b, 'ko'));
+      balances.innerHTML = rows.length
+        ? `<ul>${rows.map(([name, total]) => `<li>${escapeHTML(name)} · ${total}회</li>`).join('')}</ul>`
+        : '<p class="today-empty">남은 보강이 있는 회원이 없습니다.</p>';
+    }
     const memberSelect = adminForm?.elements.member_id;
     if (memberSelect) {
       const selectedValue = memberSelect.value;
@@ -191,6 +249,37 @@ document.addEventListener('DOMContentLoaded', async () => {
         </div>`);
     }
   }
+
+  let homeCreditBusy = false;
+  homeDialog?.addEventListener('click', async (event) => {
+    const schedule = event.target.closest('[data-schedule-makeup]');
+    if (schedule && !homeCreditBusy) {
+      homeDialog.close();
+      window.dispatchEvent(new CustomEvent('swim-schedule-makeup', {
+        detail: { memberId: schedule.dataset.scheduleMakeup },
+      }));
+      return;
+    }
+    const button = event.target.closest('[data-home-credit]');
+    if (!button || homeCreditBusy) return;
+    if (!confirm(`보강 1회를 '${button.textContent}'으로 처리할까요?`)) return;
+    homeCreditBusy = true;
+    button.disabled = true;
+    try {
+      const { error } = await client.rpc('use_makeup_credit', {
+        p_credit_id: button.dataset.homeCredit,
+        p_quantity: 1,
+        p_usage_type: button.dataset.usageType,
+      });
+      if (error) throw error;
+      await loadAdminCredits();
+    } catch (error) {
+      alert(`보강 횟수를 처리하지 못했습니다. ${error.message}`);
+    } finally {
+      homeCreditBusy = false;
+      button.disabled = false;
+    }
+  });
 
   adminList?.addEventListener('click', async (event) => {
     const button = event.target.closest('[data-credit-review]');
@@ -280,6 +369,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   document.getElementById('makeupManageButton')?.addEventListener('click', loadAdminCredits);
+  if (document.getElementById('makeup-manage-modal')?.classList.contains('open')) {
+    void loadAdminCredits();
+  }
 
   if (memberSummary) {
     try {

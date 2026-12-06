@@ -248,6 +248,7 @@ document.addEventListener('DOMContentLoaded', () => {
           key
         )}" name="memo" rows="4" maxlength="10000" placeholder="오늘 배운 내용과 연습할 점을 적어주세요. 회원에게도 보여요." disabled></textarea>
         <div class="home-note-actions"><p data-home-note-message role="status">수업 내용을 불러오는 중입니다.</p><button type="submit" disabled>내용 저장</button></div>
+        ${c.lesson_type === 'personal' ? window.lessonMedia.editor : ''}
       </form>
       <div class="lesson-comments-list" aria-live="polite"><p class="home-empty">댓글을 불러오는 중입니다.</p></div>
       <form class="home-thread-form" data-lesson-comment-form="${escape(key)}">
@@ -306,6 +307,7 @@ document.addEventListener('DOMContentLoaded', () => {
             noteForm.elements.memo.disabled = false;
             noteForm.querySelector('[type=submit]').disabled = false;
             noteMessage.textContent = '저장하면 이 수업의 회원에게 보여요.';
+            window.lessonMedia.setupEditor(noteForm, c);
           }
           if (discussion.error) throw discussion.error;
           list.innerHTML = window.lessonThreads.render(
@@ -417,6 +419,7 @@ document.addEventListener('DOMContentLoaded', () => {
         noteDrafts.delete(noteForm.dataset.homeNoteForm);
         noteForm.elements.memo.defaultValue = memo;
         message.textContent = '수업 내용을 저장했습니다.';
+        window.lessonMedia.setupEditor(noteForm, c);
       } catch (error) {
         message.textContent = `저장하지 못했습니다. ${error.message}`;
       } finally {
@@ -638,6 +641,9 @@ document.addEventListener('DOMContentLoaded', () => {
               i.type === record.lesson_type &&
               i.time === time &&
               (i.type === 'group' ||
+                (i.type === 'makeup' && i.source === 'added' &&
+                  record.source === 'added' && !record.member_id &&
+                  (i.title || '보강') === (record.title || '보강')) ||
                 i.memberId === record.member_id ||
                 (i.memberIds || []).includes(record.member_id))
           );
@@ -650,6 +656,8 @@ document.addEventListener('DOMContentLoaded', () => {
               date: record.lesson_date,
               time,
               type: record.lesson_type,
+              source: record.source,
+              memberId: record.member_id,
               title:
                 record.title ||
                 { personal: '개인레슨', group: '단체강습', makeup: '보강' }[
@@ -701,16 +709,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const group=$('homeAddType').value==='group';
     $('homeAddMemberField').hidden=group;$('homeAddMember').required=!group;
   });
-  $('homeAddLesson').addEventListener('click',async()=>{
+  let addingFromMakeup = false;
+  async function openAddLesson(memberId = '') {
+    if (addDialog.open) return;
+    addingFromMakeup = Boolean(memberId);
     $('homeAddForm').reset();$('homeAddDate').value=selectedDay;
+    if (addingFromMakeup) $('homeAddType').value = 'makeup';
     $('homeAddMemberField').hidden=false;$('homeAddMember').required=true;
     $('homeAddSave').disabled=true;$('homeAddMessage').textContent='회원을 불러오는 중입니다.';addDialog.showModal();
     try{
       const {data,error}=await client.from('members').select('id,name').order('name');if(error)throw error;
       $('homeAddMember').innerHTML='<option value="">회원 선택</option>'+(data||[]).map(member=>`<option value="${escape(member.id)}">${escape(member.name)}</option>`).join('');
+      $('homeAddMember').value = memberId;
       $('homeAddMessage').textContent='';$('homeAddSave').disabled=false;
     }catch(error){$('homeAddMessage').textContent='회원을 불러오지 못했습니다. 창을 닫고 다시 시도해주세요.';}
-  });
+  }
+  $('homeAddLesson').addEventListener('click', () => openAddLesson());
+  window.addEventListener('swim-schedule-makeup', (event) => openAddLesson(event.detail.memberId));
   $('homeAddForm').addEventListener('submit',async event=>{
     event.preventDefault();if($('homeAddSave').disabled)return;$('homeAddSave').disabled=true;
     try{
@@ -721,7 +736,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if(existing?.length)throw Error('같은 날짜·시간에 해당 종류의 수업이 이미 있습니다.');
       const title=type==='group'?'단체수업':$('homeAddMember').selectedOptions[0]?.textContent||'개인레슨';
       const {error}=await client.from('lessons').insert({member_id:memberId,lesson_date:date,lesson_time:time,lesson_type:type,title,status:'scheduled',source:'added'});if(error)throw error;
-      selectedDay=date;calendarMonth.setTime(new Date(`${date.slice(0,7)}-01T00:00:00`).getTime());addDialog.close();await load();
+      selectedDay=date;calendarMonth.setTime(new Date(`${date.slice(0,7)}-01T00:00:00`).getTime());addDialog.close();
+      if (addingFromMakeup) {
+        document.querySelector('[data-management-view="teaching"]')?.click();
+        document.querySelector('[data-home-filter="all"]')?.click();
+      }
+      await load();
     }catch(error){$('homeAddMessage').textContent=error.message==='같은 날짜·시간에 해당 종류의 수업이 이미 있습니다.'?error.message:'수업을 추가하지 못했습니다. 연결과 관리자 권한을 확인해주세요.';}
     finally{$('homeAddSave').disabled=false;}
   });

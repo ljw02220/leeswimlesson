@@ -976,6 +976,8 @@ function renderMonthlyReport(personalMembers) {
                 .join(' ')}
             </strong>
 
+          </div>
+          <div class="report-item-header">
             <button
               type="button"
               class="report-edit-button"
@@ -989,7 +991,7 @@ function renderMonthlyReport(personalMembers) {
               class="report-delete-button"
               data-report-delete-id="${member.id}"
             >
-              삭제
+              보고 삭제
             </button>
           </div>
 
@@ -1027,7 +1029,7 @@ async function deletePersonalReport(reportId) {
     return;
   }
 
-  if (!confirm(`${report.name} 회원의 개인레슨 보고를 삭제할까요?`)) {
+  if (!confirm(`${report.name} 회원의 개인레슨 보고를 삭제할까요? 삭제하면 보고 합계에서 제외되고, 확인된 입금은 보고 예정으로 돌아갑니다.`)) {
     return;
   }
 
@@ -1675,9 +1677,10 @@ async function loadPaymentRequests() {
         </div>
         ${
           status === 'pending'
-            ? `<button type="button" class="secondary-action" data-confirm-payment="${escapePaymentText(
+            ? `<div><button type="button" class="secondary-action" data-confirm-payment="${escapePaymentText(
                 request.id
-              )}">확인</button>`
+              )}">확인</button>
+              <button type="button" class="secondary-action" data-delete-payment="${escapePaymentText(request.id)}">삭제</button></div>`
             : '<span class="payment-confirmed-label">입금 확인 완료</span>'
         }
       </article>
@@ -1703,6 +1706,26 @@ document
   ?.addEventListener('click', async (event) => {
     if (event.target.closest('[data-retry-payments]'))
       return loadPaymentRequests();
+    const deleteButton = event.target.closest('[data-delete-payment]');
+    if (deleteButton) {
+      if (confirmingPayment || !confirm('이 입금 알림을 삭제할까요?')) return;
+      confirmingPayment = true;
+      deleteButton.disabled = true;
+      try {
+        const { error } = await getSupabaseClient().rpc('delete_pending_member_payment', {
+          p_request_id: deleteButton.dataset.deletePayment,
+        });
+        if (error) throw error;
+        window.dispatchEvent(new CustomEvent('swim-payment-confirmed'));
+      } catch (error) {
+        alert(error.message || '입금 알림을 삭제하지 못했습니다.');
+        await loadPaymentRequests();
+      } finally {
+        confirmingPayment = false;
+        deleteButton.disabled = false;
+      }
+      return;
+    }
     const button = event.target.closest('[data-confirm-payment]');
     if (!button || confirmingPayment) return;
     confirmingPayment = true;
@@ -1810,6 +1833,11 @@ function buildPendingPaymentRows(members, requests, reports) {
 
 let pendingReportLoadVersion = 0;
 let pendingReportMembers = [];
+function pendingReportExclusionKey(member) {
+  return member.payment_request_id ? member.reportKey
+    : `${member.reportKey}:${member.payment_date}:${member.payment_amount}`;
+}
+
 async function loadPendingPersonalReports() {
   const version = ++pendingReportLoadVersion;
   const list = document.getElementById('pendingPersonalReports');
@@ -1817,7 +1845,7 @@ async function loadPendingPersonalReports() {
   try {
     const client = getSupabaseClient();
     if (!client) throw new Error('Supabase 연결이 필요합니다.');
-    const [membersResult, requestsResult, reportsResult] = await Promise.all([
+    const [membersResult, requestsResult, reportsResult, exclusions] = await Promise.all([
       client.from('members').select('*').order('name'),
       client
         .from('payment_requests')
@@ -1827,16 +1855,19 @@ async function loadPendingPersonalReports() {
       client
         .from('personal_lesson_reports')
         .select('member_id, payment_date, payment_amount, payment_request_id'),
+      client.from('personal_report_exclusions').select('payment_key'),
     ]);
     if (version !== pendingReportLoadVersion) return;
     const error =
       membersResult.error || requestsResult.error || reportsResult.error;
     if (error) throw error;
+    if (exclusions.error && exclusions.error.code !== 'PGRST205') throw exclusions.error;
+    const excluded = new Set((exclusions.data || []).map((row) => row.payment_key));
     pendingReportMembers = buildPendingPaymentRows(
       membersResult.data || [],
       requestsResult.data || [],
       reportsResult.data || []
-    );
+    ).filter((member) => !excluded.has(pendingReportExclusionKey(member)));
 
     document.getElementById('pendingReportCount').textContent = String(
       pendingReportMembers.length
@@ -1857,9 +1888,10 @@ async function loadPendingPersonalReports() {
               member.payment_amount
             )}</span>
         </div>
-        <button type="button" class="secondary-action" data-complete-report="${escapePaymentText(
+        <div><button type="button" class="secondary-action" data-complete-report="${escapePaymentText(
           member.reportKey
         )}">보고 완료</button>
+        <button type="button" class="report-delete-button" data-exclude-report="${escapePaymentText(member.reportKey)}">삭제</button></div>
       </article>
     `
           )
@@ -1879,6 +1911,25 @@ let completingPersonalReport = false;
 document
   .getElementById('pendingPersonalReports')
   ?.addEventListener('click', async (event) => {
+    const remove = event.target.closest('[data-exclude-report]');
+    if (remove) {
+      const member = pendingReportMembers.find((item) => item.reportKey === remove.dataset.excludeReport);
+      if (!member || completingPersonalReport || !confirm(`${member.name}님의 입금을 보고 예정에서 제외할까요?`)) return;
+      completingPersonalReport = true;
+      remove.disabled = true;
+      try {
+        const { error } = await getSupabaseClient().from('personal_report_exclusions')
+          .upsert({ payment_key: pendingReportExclusionKey(member) }, { ignoreDuplicates: true });
+        if (error) throw error;
+        await loadPendingPersonalReports();
+      } catch (error) {
+        alert(error.code === 'PGRST205' ? '보고 예정 삭제 SQL을 먼저 적용해주세요.' : '보고 예정에서 삭제하지 못했습니다.');
+      } finally {
+        completingPersonalReport = false;
+        remove.disabled = false;
+      }
+      return;
+    }
     const button = event.target.closest('[data-complete-report]');
     if (!button || completingPersonalReport) return;
     const member = pendingReportMembers.find(

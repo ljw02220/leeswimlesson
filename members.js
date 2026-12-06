@@ -2,6 +2,7 @@
 // 개인레슨 회원관리
 // ======================================================
 
+(() => {
 const STORAGE_KEY = 'personalLessonMembers';
 const REPORT_STORAGE_KEY = 'personalLessonReports';
 const DAY_NAME_BY_INDEX = {
@@ -1827,7 +1828,7 @@ async function handleMemberSubmit(event) {
 // ======================================================
 
 function setupAddButton() {
-  const button = document.querySelector('.page-heading .primary-action');
+  const button = document.querySelector('#homeMembers .page-heading .primary-action');
 
   if (!button) {
     return;
@@ -1898,3 +1899,4 @@ document.addEventListener('DOMContentLoaded', () => {
 
   Promise.all([loadMembers(), loadSignupRequests()]).then(renderAll);
 });
+})();

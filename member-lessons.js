@@ -318,6 +318,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           <div id="${noteId}" class="lesson-note-panel" hidden>
             <div class="lesson-content-box">
               <p>${noteText}</p>
+              ${lesson.type === 'personal' ? '<div data-personal-media></div>' : ''}
             </div>
 
             <section class="lesson-comments" data-lesson-comments="${lesson.id}">
@@ -508,6 +509,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       panel.hidden = isExpanded;
 
       if (!isExpanded) {
+        const media = panel.querySelector('[data-personal-media]');
+        const item = panel.closest('.lesson-history-item-expandable');
+        const lesson = allCompletedLessons.find((entry) => `lesson-note-${getLessonItemKey(entry)}` === panelId);
+        if (media && item && lesson) void window.lessonMedia.render(media, lesson.id);
         const comments = panel.querySelector('[data-lesson-comments]');
         if (comments?.dataset.lessonComments) {
           await loadLessonComments(comments.dataset.lessonComments);

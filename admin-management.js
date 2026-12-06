@@ -8,8 +8,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if(link.dataset.managementView===view)link.setAttribute('aria-current','location');
       else link.removeAttribute('aria-current');
     });
-    const frame=view==='members'?document.getElementById('homeMembersFrame'):null;
-    if(frame&&!frame.getAttribute('src'))frame.src=frame.dataset.src;
   }
   document.querySelectorAll('[data-management-view]').forEach(link=>link.addEventListener('click',event=>{
     event.preventDefault();showManagement(link.dataset.managementView);
@@ -17,4 +15,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const initial={ '#homeMembers':'members', '#homeFinance':'finance', '#paymentRequests':'finance' }[location.hash] || 'teaching';
   showManagement(initial);
+  window.addEventListener('hashchange', () => {
+    const view = { '#homeTeaching':'teaching', '#homeMembers':'members', '#homeFinance':'finance', '#paymentRequests':'finance' }[location.hash];
+    if (view) showManagement(view);
+  });
 });

@@ -1473,3 +1473,41 @@ body.unified-admin-home {
 .calendar-holiday-date,.calendar-holiday-name{color:#db5b65}.calendar-holiday-name{display:block;font-size:9px;line-height:1.3;overflow-wrap:anywhere;margin:2px 0}.selected .calendar-holiday-date,.selected .calendar-holiday-name{color:#fff}
 
 .admin-notice-actions{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}.admin-notice-actions a{padding:8px 12px;border:1px solid #d5e3ef;border-radius:9px;background:#fff;color:#2765ad;font-size:12px;text-decoration:none}
+#home-makeup-balances {
+  width: calc(100% - 32px);
+  max-width: 560px;
+  margin: auto;
+  border: 1px solid #dbe5ef;
+}
+
+#home-makeup-balances::backdrop {
+  background: rgb(15 23 42 / 48%);
+}
+
+#home-makeup-balances .makeup-credit-admin-form {
+  grid-template-columns: minmax(0, 1fr) 70px;
+}
+
+#home-makeup-balances .makeup-credit-admin-form input[type='date'],
+#home-makeup-balances .makeup-credit-admin-form button {
+  grid-column: 1 / -1;
+}
+
+#home-makeup-balances .makeup-credit-admin-form button {
+  min-height: 36px;
+}
+#homeDiscussionDialog [data-media-editor] {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid #cbd9eb;
+  border-radius: 8px;
+}
+
+#homeDiscussionDialog [data-media-editor] input,
+#homeDiscussionDialog [data-media-editor] select {
+  min-width: 0;
+  max-width: 100%;
+}

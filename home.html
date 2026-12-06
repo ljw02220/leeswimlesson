@@ -21,7 +21,8 @@
 
     <link rel="stylesheet" href="common.css?v=c5a10b7e49" />
     <link rel="stylesheet" href="finance.css?v=e820661190" />
-    <link rel="stylesheet" href="home.css?v=f34c764cb6" />
+    <link rel="stylesheet" href="members.css?v=6c3b12c068" />
+    <link rel="stylesheet" href="home.css?v=20261206-media-editor" />
     <link rel="stylesheet" href="workout-plan.css?v=b1ddb68754" />
   <link rel="stylesheet" href="notices.css?v=27c5da0901">
 </head>
@@ -115,6 +116,7 @@
           ><strong>재무</strong></a
         >
       </nav>
+      <a href="home.html?makeup=open" data-open-makeup-balances class="home-checks-toggle">보강 관리</a>
       <button
         type="button"
         id="homeChecksOpen"
@@ -127,21 +129,21 @@
       <section id="homeChecks" class="home-checks-panel" hidden>
         <h2>확인할 일</h2>
         <section class="home-attention" aria-label="확인할 일">
-          <a href="finance.html#paymentRequests" class="home-task"
+          <a href="home.html#paymentRequests" class="home-task"
             ><span class="home-task-icon" aria-hidden="true">₩</span
             ><span class="home-task-title">입금 확인</span
             ><strong id="homePaymentCount">—</strong
             ><small>확인 대기 <span aria-hidden="true">→</span></small></a
           >
-          <a href="lessons.html?makeup=open" class="home-task"
+          <a href="home.html?makeup=open" data-open-makeup-balances class="home-task"
             ><span class="home-task-icon" aria-hidden="true">＋</span
-            ><span class="home-task-title">보강 신청</span
+            ><span class="home-task-title">보강 횟수</span
             ><strong id="homeMakeupCount">—</strong
             ><small
-              >신청 · 횟수 확인 <span aria-hidden="true">→</span></small
+              >잔여 횟수 확인 <span aria-hidden="true">→</span></small
             ></a
           >
-          <a href="members.html" class="home-task"
+          <a href="home.html#homeMembers" class="home-task"
             ><span class="home-task-icon" aria-hidden="true">♙</span
             ><span class="home-task-title">가입 승인</span
             ><strong id="homeSignupCount">—</strong
@@ -483,12 +485,445 @@
     </div>
 
     </section>
-      <section id="homeMembers" hidden aria-label="회원관리">
-        <iframe
-          id="homeMembersFrame"
-          title="회원관리"
-          data-src="members.html?embedded=1"
-        ></iframe>
+      <section id="homeMembers" class="members-page embedded-management" hidden aria-label="회원관리">
+    <div class="management-page">
+      <!-- 페이지 제목 -->
+      <section class="page-heading">
+        <div>
+          <span class="page-kicker"> Members </span>
+
+          <h1>회원관리</h1>
+        </div>
+
+        <button type="button" class="primary-action" id="addMemberButton">
+          회원 추가
+        </button>
+      </section>
+
+      <section class="manager-card signup-request-card">
+        <div class="card-header">
+          <div>
+            <h2>가입 신청</h2>
+          </div>
+
+          <span id="signupRequestCount" class="signup-request-count">0건</span>
+        </div>
+
+        <div id="signupRequestList" class="signup-request-list">
+          <p class="empty-member-row">가입 신청을 불러오는 중입니다.</p>
+        </div>
+      </section>
+
+      <!-- 회원 목록 -->
+      <section class="content-grid">
+        <div class="manager-card member-list-card">
+          <div class="card-header">
+            <div>
+              <h2>회원 목록</h2>
+            </div>
+
+            <div class="filter-group">
+              <select
+                id="memberTierFilter"
+                class="member-sort"
+                aria-label="회원등급 목록"
+              >
+                <option value="all">전체 회원</option>
+                <option value="full">정회원</option>
+                <option value="associate">준회원</option>
+              </select>
+              <select
+                id="memberSort"
+                class="member-sort"
+                aria-label="회원 목록 정렬"
+              >
+                <option value="name-asc">이름 오름차순</option>
+
+                <option value="name-desc">이름 내림차순</option>
+
+                <option value="remaining-asc">잔여 적은순</option>
+
+                <option value="remaining-desc">잔여 많은순</option>
+
+                <option value="time-asc">시간 빠른순</option>
+
+                <option value="time-desc">시간 늦은순</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>회원명</th>
+                  <th>요일&시간</th>
+                  <th>예정</th>
+                  <th>잔여</th>
+                  <th>회원등급</th>
+                </tr>
+              </thead>
+
+              <tbody id="memberTableBody"></tbody>
+            </table>
+          </div>
+          <div class="member-list-footer">
+            <span id="memberListCount" aria-live="polite"></span>
+            <button
+              type="button"
+              class="filter-chip"
+              id="toggleMemberList"
+              aria-expanded="false"
+              aria-controls="memberTableBody"
+            >
+              전체보기
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 회원 추가 / 수정 모달 -->
+    <div id="memberModal" class="member-modal-overlay">
+      <div class="member-modal">
+        <div class="member-modal-header">
+          <div>
+            <span class="modal-kicker"> Personal Lesson </span>
+
+            <h2 id="memberModalTitle">회원 추가</h2>
+          </div>
+
+          <button
+            type="button"
+            id="closeMemberModal"
+            class="modal-close-button"
+            aria-label="닫기"
+          >
+            ×
+          </button>
+        </div>
+
+        <form id="memberForm">
+          <div class="member-form-grid">
+            <!-- 회원 기본정보 -->
+            <div class="form-group">
+              <label for="memberName"> 회원명 * </label>
+
+              <input
+                type="text"
+                id="memberName"
+                placeholder="회원 이름"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="memberPhone"> 전화번호 * </label>
+
+              <input
+                type="tel"
+                id="memberPhone"
+                placeholder="010-1234-5678"
+                maxlength="13"
+                required
+              />
+            </div>
+
+            <!-- 회원 권한은 수업 형태에 함께 저장됩니다. -->
+            <div class="form-group">
+              <label for="memberTier">회원등급</label
+              ><select id="memberTier">
+                <option value="full">
+                  정회원 · 개인레슨 (단체수업 병행 가능)
+                </option>
+                <option value="associate">준회원 · 단체수업</option></select
+              ><small
+                >준회원은 운동량·댓글, 정회원은 개인레슨 횟수·결제 알리기를
+                추가로 이용해요.</small
+              >
+            </div>
+            <div id="associateClasses" class="form-group full-width">
+              <label>단체수업 · 여러 반 선택 가능</label>
+              <div class="group-lesson-grid">
+                <label
+                  ><input
+                    type="checkbox"
+                    name="associateClass"
+                    value="2,4|19:00"
+                  /><span>화·목 19시</span></label
+                ><label
+                  ><input
+                    type="checkbox"
+                    name="associateClass"
+                    value="2,4|20:00"
+                  /><span>화·목 20시</span></label
+                ><label
+                  ><input
+                    type="checkbox"
+                    name="associateClass"
+                    value="2,4|21:00"
+                  /><span>화·목 21시</span></label
+                ><label
+                  ><input
+                    type="checkbox"
+                    name="associateClass"
+                    value="3,5|20:00"
+                  /><span>수·금 20시</span></label
+                ><label
+                  ><input
+                    type="checkbox"
+                    name="associateClass"
+                    value="3,5|21:00"
+                  /><span>수·금 21시</span></label
+                >
+              </div>
+            </div>
+            <!-- 수업 정보 -->
+            <div class="form-group">
+              <label for="lessonFormat"> 수업 형태 * </label>
+
+              <select id="lessonFormat" required>
+                <option value="group">단체수업만 · 준회원</option>
+                <option value="1:1">1:1</option>
+                <option value="1:2">1:2</option>
+                <option value="1:3">1:3</option>
+                <option value="1:4">1:4</option>
+                <option value="1:5">1:5</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="memberTime"> 수업 시간 * </label>
+
+              <input type="time" id="memberTime" required />
+            </div>
+
+            <div class="form-group">
+              <label for="lessonStartDate"> 수업 시작일 </label>
+
+              <input type="date" id="lessonStartDate" />
+            </div>
+
+            <!-- 수업 요일 -->
+            <div class="form-group full-width">
+              <label> 수업 요일 * </label>
+
+              <div class="weekday-group">
+                <label>
+                  <input type="checkbox" name="lessonDay" value="화" />
+                  화
+                </label>
+
+                <label>
+                  <input type="checkbox" name="lessonDay" value="수" />
+                  수
+                </label>
+
+                <label>
+                  <input type="checkbox" name="lessonDay" value="목" />
+                  목
+                </label>
+
+                <label>
+                  <input type="checkbox" name="lessonDay" value="금" />
+                  금
+                </label>
+
+                <label>
+                  <input type="checkbox" name="lessonDay" value="토" />
+                  토
+                </label>
+
+                <label>
+                  <input type="checkbox" name="lessonDay" value="일" />
+                  일
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group full-width" hidden>
+              <label> 단체수업 저장값 </label>
+
+              <div class="group-lesson-grid">
+                <label>
+                  <input type="checkbox" name="groupLesson" value="2|19:00" />
+                  <span>화 19:00</span>
+                </label>
+
+                <label>
+                  <input type="checkbox" name="groupLesson" value="2|20:00" />
+                  <span>화 20:00</span>
+                </label>
+
+                <label>
+                  <input type="checkbox" name="groupLesson" value="2|21:00" />
+                  <span>화 21:00</span>
+                </label>
+
+                <label>
+                  <input type="checkbox" name="groupLesson" value="3|20:00" />
+                  <span>수 20:00</span>
+                </label>
+
+                <label>
+                  <input type="checkbox" name="groupLesson" value="3|21:00" />
+                  <span>수 21:00</span>
+                </label>
+
+                <label>
+                  <input type="checkbox" name="groupLesson" value="4|19:00" />
+                  <span>목 19:00</span>
+                </label>
+
+                <label>
+                  <input type="checkbox" name="groupLesson" value="4|20:00" />
+                  <span>목 20:00</span>
+                </label>
+
+                <label>
+                  <input type="checkbox" name="groupLesson" value="4|21:00" />
+                  <span>목 21:00</span>
+                </label>
+
+                <label>
+                  <input type="checkbox" name="groupLesson" value="5|20:00" />
+                  <span>금 20:00</span>
+                </label>
+
+                <label>
+                  <input type="checkbox" name="groupLesson" value="5|21:00" />
+                  <span>금 21:00</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 수업 횟수 -->
+            <div class="form-group">
+              <label for="totalLessons"> 등록 횟수 * </label>
+
+              <select id="totalLessons" required>
+                <option value="0">개인레슨 없음</option>
+                <option value="4">4회</option>
+                <option value="8">8회</option>
+                <option value="12">12회</option>
+                <option value="16">16회</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="usedLessons"> 진행 횟수 </label>
+
+              <input type="number" id="usedLessons" min="0" value="0" />
+            </div>
+
+            <div class="form-group">
+              <label> 잔여 횟수 </label>
+
+              <div id="remainingLessonPreview" class="remaining-preview">
+                4회
+              </div>
+            </div>
+
+            <!-- 수강료 -->
+            <div class="form-group">
+              <label for="paymentAmount"> 수강료 * </label>
+
+              <input
+                type="text"
+                id="paymentAmount"
+                inputmode="numeric"
+                autocomplete="off"
+                placeholder="예: 300,000"
+                required
+              />
+            </div>
+
+            <!-- 결제 / 보고 정보 -->
+
+            <div class="form-group">
+              <label for="paymentStatus"> 입금 상태 </label>
+
+              <select id="paymentStatus">
+                <option value="완납">완납</option>
+
+                <option value="미납">미납</option>
+
+                <option value="확인필요">확인필요</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="residenceType"> 단지 구분 </label>
+
+              <select id="residenceType">
+                <option value="7단지">7단지</option>
+                <option value="타단지">타단지</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="paymentMethod"> 결제 방식 </label>
+
+              <select id="paymentMethod">
+                <option value="계좌이체">계좌이체</option>
+                <option value="카드">카드</option>
+              </select>
+            </div>
+
+            <!-- 회원 상태 -->
+            <div class="form-group">
+              <label for="memberStatus"> 회원 상태 </label>
+
+              <select id="memberStatus">
+                <option value="수강중">수강중</option>
+
+                <option value="휴회">휴회</option>
+
+                <option value="종료">종료</option>
+              </select>
+            </div>
+
+            <!-- 메모 -->
+            <div class="form-group full-width">
+              <label for="memberMemo"> 메모 </label>
+
+              <textarea
+                id="memberMemo"
+                rows="4"
+                placeholder="회원 관련 메모를 입력하세요."
+              ></textarea>
+            </div>
+          </div>
+
+          <!-- 하단 버튼 -->
+          <div class="member-modal-actions">
+            <button type="button" id="deleteMemberButton" class="danger-button">
+              회원 삭제
+            </button>
+
+            <div class="modal-action-right">
+              <button
+                type="button"
+                id="previewMemberButton"
+                class="secondary-button"
+              >
+                회원 화면 보기
+              </button>
+
+              <button
+                type="button"
+                id="cancelMemberButton"
+                class="secondary-button"
+              >
+                취소
+              </button>
+
+              <button type="submit" class="primary-action">저장</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
       </section>
       <section id="homeTeaching">
         <section class="page-heading"><div><span class="page-kicker">Lessons</span><h1>수업관리</h1></div></section>
@@ -580,6 +1015,16 @@
         </div>
       </section>
     </main>
+    <dialog id="home-makeup-balances" class="lesson-modal-box makeup-manage-box" aria-labelledby="home-makeup-title">
+      <div class="lesson-modal-header">
+        <h3 id="home-makeup-title">보강 관리</h3>
+        <form method="dialog"><button type="submit" aria-label="닫기">×</button></form>
+      </div>
+      <section aria-labelledby="home-makeup-balances-title">
+        <h4 id="home-makeup-balances-title">회원별 남은 보강</h4>
+        <div id="makeup-credit-balances" aria-live="polite">남은 보강을 불러오는 중입니다.</div>
+      </section>
+    </dialog>
 
     <dialog id="homeDiscussionDialog" class="home-discussion-dialog">
       <article class="manager-card home-comments-card" id="homeRecentComments">
@@ -647,13 +1092,16 @@
     <script src="common.js?v=15f2f7f312"></script>
     <script src="config.js"></script>
     <script src="lesson-moves.js?v=cf6472eaef"></script>
-    <script src="lessons.js?v=16bcb13d77"></script>
+    <script src="lessons.js?v=20261206-added-makeup"></script>
     <script src="lesson-threads.js?v=8b1181a6a3"></script>
     <script src="workout-reactions.js?v=b5b8396f99"></script>
     <script src="workout-plan.js?v=94ccd2824b"></script>
-    <script src="finance.js?v=42ea7d3c34"></script>
-    <script src="admin-management.js?v=26acc72e53"></script>
-    <script src="home.js?v=bceba0ac16"></script>
+    <script src="finance.js?v=20261206-pending-report-delete"></script>
+    <script src="members.js?v=20261206-integrated"></script>
+    <script src="admin-management.js?v=20261206-integrated"></script>
+    <script src="lesson-media.js?v=20261206-media-editor"></script>
+    <script src="home.js?v=20261206-media-editor"></script>
+    <script src="makeup-credit.js?v=20261206-makeup-schedule"></script>
     <script src="notifications.js?v=1058ae942f"></script>
     <script src="admin-daily-workout.js?v=0f735eb912"></script>
     <script src="app-refresh.js?v=a74d688c0d"></script>
